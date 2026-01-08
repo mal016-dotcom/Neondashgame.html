@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Neon Runner: Overdrive</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+        :root {
+            --bg: #050505;
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ff;
+            --neon-green: #00ff41;
+            --ui-font: 'Orbitron', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: var(--ui-font);
+            user-select: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            box-shadow: 0 0 50px rgba(0, 243, 255, 0.2);
+            border: 2px solid #333;
+            border-radius: 4px;
+        }
+
+        canvas {
+            display: block;
+            background: radial-gradient(circle at 50% 10%, #1a1a1a, #000000);
+        }
+
+        /* UI Overlays */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0,0,0,0.85);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            text-align: center;
+            color: white;
+            z-index: 10;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        h1 {
+            font-size: 60px;
+            margin: 0 0 20px 0;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px var(--neon-blue), 4px 4px 0px var(--neon-pink);
+            letter-spacing: 4px;
+            font-style: italic;
+        }
+
+        p { color: #aaa; font-size: 18px; margin-bottom: 30px; }
+
+        button {
+            background: transparent;
+            color: var(--neon-green);
+            border: 2px solid var(--neon-green);
+            padding: 15px 40px;
+            font-size: 24px;
+            font-family: var(--ui-font);
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.2);
+        }
+
+        button:hover {
+            background: var(--neon-green);
+            color: black;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.8);
+            transform: scale(1.05);
+        }
+
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 24px;
+            pointer-events: none;
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .high-score {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: #888;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="gameContainer">
+    <canvas id="gameCanvas" width="900" height="500"></canvas>
+    
+    <div class="hud">SCORE: <span id="scoreVal">0</span></div>
+    <div class="high-score">BEST: <span id="highVal">0</span></div>
+
+    <div id="startScreen" class="overlay active">
+        <h1>Neon Runner</h1>
+        <p>Click or Space to Jump. Double Jump available.</p>
+        <button onclick="Game.start()">INITIALIZE</button>
+    </div>
+
+    <div id="deathScreen" class="overlay">
+        <h1 style="color: var(--neon-pink); text-shadow: 0 0 20px var(--neon-pink);">CRASHED</h1>
+        <p>Final Score: <span id="finalScore">0</span></p>
+        <button onclick="Game.start()">RETRY</button>
+    </div>
+</div>
+
+<script>
+/**
+ * AUDIO ENGINE (Synthesizer)
+ */
+const AudioEngine = {
+    ctx: null,
+    init() {
+        window.AudioContext = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioContext();
+    },
+    playTone(freq, type, duration, vol = 0.1) {
+        if (!this.ctx) this.init();
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        
+        // Envelope
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+    },
+    jump() { this.playTone(400, 'square', 0.1, 0.05); },
+    doubleJump() { this.playTone(600, 'sine', 0.15, 0.05); },
+    crash() { 
+        this.playTone(100, 'sawtooth', 0.4, 0.1); 
+        this.playTone(50, 'square', 0.4, 0.1); 
+    },
+    collect() { this.playTone(1200, 'sine', 0.1, 0.05); } // Future use
+};
+
+/**
+ * GAME CONSTANTS
+ */
+const C = {
+    GRAVITY: 0.6,
+    JUMP_FORCE: -11,
+    DOUBLE_JUMP_FORCE: -9,
+    GROUND_Y: 450,
+    SPEED_START: 6,
+    MAX_SPEED: 14,
+    ACCEL: 0.001
+};
+
+/**
+ * ENTITIES
+ */
+class Player {
+    constructor() {
+        this.x = 100;
+        this.y = C.GROUND_Y - 40;
+        this.w = 30;
+        this.h = 30;
+        this.dy = 0;
+        this.jumpCount = 0;
+        this.grounded = false;
+        this.color = '#00f3ff';
+        this.trail = [];
+    }
+
+    update() {
+        // Physics
+        this.dy += C.GRAVITY;
+        this.y += this.dy;
+
+        // Ground collision (Floor)
+        if (this.y + this.h > C.GROUND_Y) {
+            this.y = C.GROUND_Y - this.h;
+            this.dy = 0;
+            this.grounded = true;
+            this.jumpCount = 0;
+        } else {
+            this.grounded = false;
+        }
+
+        // Trail effect logic
+        this.trail.push({x: this.x, y: this.y, alpha: 0.6});
+        if(this.trail.length > 5) this.trail.shift();
+    }
+
+    jump() {
+        if (this.grounded || this.jumpCount < 2) {
+            this.dy = this.jumpCount === 0 ? C.JUMP_FORCE : C.DOUBLE_JUMP_FORCE;
+            this.jumpCount++;
+            this.grounded = false;
+            
+            // Spawn particles
+            Game.particles.push(new Particle(this.x + this.w/2, this.y + this.h, '#fff', 2));
+            
+            if(this.jumpCount === 1) AudioEngine.jump();
+            else AudioEngine.doubleJump();
+        }
+    }
+
+    draw(ctx) {
+        // Draw Trail
+        this.trail.forEach((t, i) => {
+            ctx.fillStyle = `rgba(0, 243, 255, ${t.alpha * (i/5)})`;
+            ctx.fillRect(t.x - (5-i)*2, t.y, this.w, this.h);
+        });
+
+        // Draw Player
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = this.color;
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, this.w, this.h);
+        
+        // Inner core
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(this.x + 5, this.y + 5, this.w - 10, this.h - 10);
+        ctx.shadowBlur = 0;
+    }
+}
+
+class Obstacle {
+    constructor(x, type, w = 40, h = 40, yOffset = 0) {
+        this.x = x;
+        this.type = type; // 'spike', 'block', 'platform'
+        this.w = w;
+        this.h = h;
+        this.markedForDeletion = false;
+        
+        if (type === 'platform') {
+            this.y = C.GROUND_Y - h - yOffset;
+            this.color = '#00ff41'; // Neon Green
+        } else if (type === 'spike') {
+            this.y = C.GROUND_Y - h - yOffset;
+            this.color = '#ff00ff'; // Neon Pink
+        } else {
+            // Wall/Block
+            this.y = C.GROUND_Y - h;
+            this.color = '#ff00ff';
+        }
+    }
+
+    update(speed) {
+        this.x -= speed;
+        if (this.x + this.w < -100) this.markedForDeletion = true;
+    }
+
+    draw(ctx) {
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = this.color;
+        ctx.fillStyle = this.color;
+
+        if (this.type === 'spike') {
+            // Draw triangle
+            ctx.beginPath();
+            ctx.moveTo(this.x, this.y + this.h);
+            ctx.lineTo(this.x + this.w / 2, this.y);
+            ctx.lineTo(this.x + this.w, this.y + this.h);
+            ctx.fill();
+        } else {
+            // Draw box
+            ctx.fillRect(this.x, this.y, this.w, this.h);
+            // Detail line
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.fillRect(this.x, this.y, this.w, 4);
+        }
+        ctx.shadowBlur = 0;
+    }
+}
+
+class Particle {
+    constructor(x, y, color, speed) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.vx = (Math.random() - 0.5) * 5;
+        this.vy = (Math.random() - 0.5) * 5;
+        this.life = 1.0;
+        this.decay = Math.random() * 0.03 + 0.02;
+    }
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.life -= this.decay;
+    }
+    draw(ctx) {
+        ctx.globalAlpha = this.life;
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, 4, 4);
+        ctx.globalAlpha = 1.0;
+    }
+}
+
+/**
+ * LEVEL GENERATION (Pattern System)
+ */
+const Patterns = {
+    // Just floor
+    gap: () => [], 
+    
+    // A single spike on floor
+    singleSpike: (x) => [new Obstacle(x, 'spike', 30, 30)],
+    
+    // Three spikes in a row
+    tripleSpike: (x) => [
+        new Obstacle(x, 'spike', 30, 30),
+        new Obstacle(x + 40, 'spike', 30, 30),
+        new Obstacle(x + 80, 'spike', 30, 30)
+    ],
+
+    // A low solid platform row
+    lowPlatformRow: (x) => {
+        let obs = [];
+        for(let i=0; i<5; i++) {
+            obs.push(new Obstacle(x + (i*50), 'platform', 50, 15, 60)); // width 50, height 15, 60px off ground
+        }
+        return obs;
+    },
+
+    // High platform row with spike underneath
+    highPlatformTrap: (x) => {
+        let obs = [];
+        // The platform (solid pads)
+        for(let i=0; i<6; i++) {
+            obs.push(new Obstacle(x + (i*50), 'platform', 50, 15, 120));
+        }
+        // The trap below
+        obs.push(new Obstacle(x + 100, 'spike', 40, 40));
+        obs.push(new Obstacle(x + 140, 'spike', 40, 40));
+        return obs;
+    },
+
+    // Staircase
+    stairs: (x) => [
+        new Obstacle(x, 'platform', 50, 15, 40),
+        new Obstacle(x + 120, 'platform', 50, 15, 90),
+        new Obstacle(x + 240, 'platform', 50, 15, 140),
+        new Obstacle(x + 360, 'platform', 50, 15, 90) // go back down
+    ]
+};
+
+/**
+ * MAIN GAME LOOP
+ */
+const Game = {
+    canvas: document.getElementById('gameCanvas'),
+    ctx: document.getElementById('gameCanvas').getContext('2d'),
+    player: null,
+    obstacles: [],
+    particles: [],
+    speed: C.SPEED_START,
+    score: 0,
+    highScore: localStorage.getItem('neonRunnerHigh') || 0,
+    isRunning: false,
+    frameCount: 0,
+    nextSpawnX: 900, // Spawn objects off screen
+
+    init() {
+        // Event Listeners
+        window.addEventListener('keydown', e => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                if (this.isRunning) this.player.jump();
+            }
+        });
+        this.canvas.addEventListener('mousedown', () => {
+             if (this.isRunning) this.player.jump();
+        });
+
+        document.getElementById('highVal').innerText = this.highScore;
+        this.renderBackground(); // Initial static bg
+    },
+
+    start() {
+        document.querySelectorAll('.overlay').forEach(el => el.classList.remove('active'));
+        this.player = new Player();
+        this.obstacles = [];
+        this.particles = [];
+        this.score = 0;
+        this.speed = C.SPEED_START;
+        this.isRunning = true;
+        this.nextSpawnX = 900;
+        this.loop();
+    },
+
+    gameOver() {
+        this.isRunning = false;
+        AudioEngine.crash();
+        
+        // Death Explosion
+        for(let i=0; i<20; i++) {
+            this.particles.push(new Particle(this.player.x, this.player.y, '#00f3ff', 5));
+        }
+        this.draw(); // Draw one last frame with explosion
+
+        if (this.score > this.highScore) {
+            this.highScore = Math.floor(this.score);
+            localStorage.setItem('neonRunnerHigh', this.highScore);
+            document.getElementById('highVal').innerText = this.highScore;
+        }
+
+        document.getElementById('finalScore').innerText = Math.floor(this.score);
+        document.getElementById('deathScreen').classList.add('active');
+    },
+
+    spawnLogic() {
+        // If the last obstacle is fully on screen, maybe spawn a new pattern
+        if (this.nextSpawnX < this.canvas.width + 100) {
+            
+            const patternKeys = Object.keys(Patterns);
+            // Difficulty curve: Unlock harder patterns as speed increases
+            let available = patternKeys;
+            
+            const randKey = available[Math.floor(Math.random() * available.length)];
+            const newObs = Patterns[randKey](this.nextSpawnX);
+            
+            this.obstacles.push(...newObs);
+
+            // Calculate where the next chunk should start (based on pattern length + gap)
+            // Default gap is random between 200 and 400
+            let patternWidth = 0;
+            if(newObs.length > 0) {
+                const last = newObs[newObs.length-1];
+                patternWidth = (last.x + last.w) - this.nextSpawnX;
+            }
+            
+            this.nextSpawnX += patternWidth + 300 + (Math.random() * 200); 
+        }
+        
+        // Always move spawn pointer back by speed
+        this.nextSpawnX -= this.speed;
+    },
+
+    update() {
+        this.speed = Math.min(C.MAX_SPEED, this.speed + C.ACCEL);
+        this.score += (this.speed * 0.05);
+        document.getElementById('scoreVal').innerText = Math.floor(this.score);
+
+        this.player.update();
+        this.spawnLogic();
+
+        // Update Obstacles & Collision
+        this.obstacles.forEach((obs, index) => {
+            obs.update(this.speed);
+
+            // AABB Collision (Axis-Aligned Bounding Box)
+            if (this.player.x < obs.x + obs.w &&
+                this.player.x + this.player.w > obs.x &&
+                this.player.y < obs.y + obs.h &&
+                this.player.y + this.player.h > obs.y) {
+                
+                // Collision Detected
+                if (obs.type === 'spike') {
+                    this.gameOver();
+                } else if (obs.type === 'platform') {
+                    // Solid Platform Physics
+                    const playerBottom = this.player.y + this.player.h - this.player.dy; // previous frame bottom
+                    
+                    // If player was above the platform previously, land on it
+                    if (playerBottom <= obs.y + 10 && this.player.dy >= 0) {
+                        this.player.y = obs.y - this.player.h;
+                        this.player.dy = 0;
+                        this.player.grounded = true;
+                        this.player.jumpCount = 0;
+                    } else {
+                        // Hit the side or bottom -> Death
+                        this.gameOver();
+                    }
+                }
+            }
+        });
+
+        // Cleanup off-screen
+        this.obstacles = this.obstacles.filter(o => !o.markedForDeletion);
+
+        // Particles
+        this.particles.forEach((p, i) => {
+            p.update();
+            if(p.life <= 0) this.particles.splice(i, 1);
+        });
+
+        // Fall off world
+        if (this.player.y > this.canvas.height) this.gameOver();
+    },
+
+    draw() {
+        // Clear & Background
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.renderBackground();
+
+        // Floor Line
+        this.ctx.strokeStyle = '#00f3ff';
+        this.ctx.lineWidth = 2;
+        this.ctx.beginPath();
+        this.ctx.moveTo(0, C.GROUND_Y);
+        this.ctx.lineTo(this.canvas.width, C.GROUND_Y);
+        this.ctx.stroke();
+
+        // Draw Entities
+        this.obstacles.forEach(o => o.draw(this.ctx));
+        this.player.draw(this.ctx);
+        this.particles.forEach(p => p.draw(this.ctx));
+    },
+
+    renderBackground() {
+        // Moving grid effect
+        this.ctx.strokeStyle = 'rgba(0, 243, 255, 0.1)';
+        this.ctx.lineWidth = 1;
+        const gridSize = 50;
+        const offset = (this.score * 2) % gridSize;
+
+        // Vertical lines moving left
+        for(let x = -offset; x < this.canvas.width; x += gridSize) {
+            this.ctx.beginPath();
+            this.ctx.moveTo(x, 0);
+            this.ctx.lineTo(x, this.canvas.height);
+            this.ctx.stroke();
+        }
+        
+        // Horizontal lines (perspective-ish)
+        for(let y = 0; y < this.canvas.height; y += gridSize) {
+            this.ctx.beginPath();
+            this.ctx.moveTo(0, y);
+            this.ctx.lineTo(this.canvas.width, y);
+            this.ctx.stroke();
+        }
+    },
+
+    loop() {
+        if (!this.isRunning) return;
+        this.update();
+        this.draw();
+        requestAnimationFrame(() => this.loop());
+    }
+};
+
+// Start
+Game.init();
+
+</script>
+</body>
+</html>
