@@ -11,6 +11,7 @@
             --neon-blue: #00f3ff;
             --neon-pink: #ff00ff;
             --neon-green: #00ff41;
+            --neon-yellow: #ffdd00;
             --ui-font: 'Orbitron', sans-serif;
         }
 
@@ -24,6 +25,19 @@
             height: 100vh;
             font-family: var(--ui-font);
             user-select: none;
+            transition: background 0.1s;
+        }
+
+        body.party-mode {
+            animation: partyFlash 0.5s infinite;
+        }
+
+        @keyframes partyFlash {
+            0% { background: #050505; }
+            25% { background: #1a001a; }
+            50% { background: #001a00; }
+            75% { background: #00001a; }
+            100% { background: #050505; }
         }
 
         #gameContainer {
@@ -38,7 +52,6 @@
             background: radial-gradient(circle at 50% 10%, #1a1a1a, #000000);
         }
 
-        /* UI Overlays */
         .overlay {
             position: absolute;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -46,7 +59,7 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            background: rgba(0,0,0,0.85);
+            background: rgba(0,0,0,0.95);
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.3s ease;
@@ -62,7 +75,7 @@
 
         h1 {
             font-size: 60px;
-            margin: 0 0 20px 0;
+            margin: 0 0 10px 0;
             text-transform: uppercase;
             text-shadow: 0 0 20px var(--neon-blue), 4px 4px 0px var(--neon-pink);
             letter-spacing: 4px;
@@ -82,6 +95,7 @@
             cursor: pointer;
             transition: 0.2s;
             box-shadow: 0 0 15px rgba(0, 255, 65, 0.2);
+            margin: 10px;
         }
 
         button:hover {
@@ -89,6 +103,78 @@
             color: black;
             box-shadow: 0 0 30px rgba(0, 255, 65, 0.8);
             transform: scale(1.05);
+        }
+
+        #endGameBtn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-color: var(--neon-pink);
+            color: var(--neon-pink);
+            box-shadow: 0 0 10px rgba(255, 0, 255, 0.3);
+            z-index: 5;
+            display: none;
+        }
+        
+        #endGameBtn:hover {
+            background: var(--neon-pink);
+            color: black;
+            box-shadow: 0 0 20px rgba(255, 0, 255, 0.8);
+        }
+
+        #adminAccessBtn {
+            position: absolute;
+            top: 60px;
+            right: 20px;
+            padding: 8px 16px;
+            font-size: 12px;
+            border-color: #666;
+            color: #666;
+            box-shadow: none;
+            z-index: 5;
+            display: none;
+            letter-spacing: 1px;
+        }
+        
+        #adminAccessBtn:hover {
+            border-color: var(--neon-green);
+            color: var(--neon-green);
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.3);
+        }
+
+        .admin-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            text-align: left;
+            margin-bottom: 30px;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            font-size: 20px;
+            color: var(--neon-blue);
+        }
+
+        input[type="checkbox"] {
+            width: 25px;
+            height: 25px;
+            margin-right: 15px;
+            accent-color: var(--neon-pink);
+            cursor: pointer;
+        }
+
+        .close-admin {
+            border-color: var(--neon-pink);
+            color: var(--neon-pink);
+            box-shadow: 0 0 15px rgba(255, 0, 255, 0.2);
+        }
+        .close-admin:hover {
+            background: var(--neon-pink);
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.8);
         }
 
         .hud {
@@ -108,6 +194,65 @@
             color: #888;
             font-size: 18px;
         }
+
+        #povOverlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 400px;
+            height: 250px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.9);
+            border: 3px solid yellow;
+            border-radius: 15px;
+            box-shadow: 0 0 40px rgba(255, 255, 0, 0.5);
+            padding: 20px;
+            text-align: center;
+        }
+        
+        #povOverlay.active {
+            opacity: 1;
+        }
+        
+        .troll-face {
+            font-size: 80px;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 15px yellow);
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .pov-text {
+            font-size: 24px;
+            color: #ff00ff;
+            text-shadow: 0 0 10px #ff00ff;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        
+        .music-note {
+            font-size: 40px;
+            color: #00ff41;
+            animation: bounce 1s infinite;
+            margin-top: 15px;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
     </style>
 </head>
 <body>
@@ -117,9 +262,13 @@
     
     <div class="hud">SCORE: <span id="scoreVal">0</span></div>
     <div class="high-score">BEST: <span id="highVal">0</span></div>
+    
+    <button id="endGameBtn" onclick="Game.endGame()">END RUN</button>
+    <button id="adminAccessBtn" onclick="Admin.openInGame()">ADMIN</button>
 
     <div id="startScreen" class="overlay active">
         <h1>Neon Runner</h1>
+        <div id="secretBtn" onclick="Admin.openAuth()" style="cursor:pointer; color: #444;">v 1.1</div>
         <p>Click or Space to Jump. Double Jump available.</p>
         <button onclick="Game.start()">INITIALIZE</button>
     </div>
@@ -129,11 +278,41 @@
         <p>Final Score: <span id="finalScore">0</span></p>
         <button onclick="Game.start()">RETRY</button>
     </div>
+
+    <div id="adminPanel" class="overlay">
+        <h1 style="color: var(--neon-green); font-size: 40px;">ADMIN CONSOLE</h1>
+        <div class="admin-options">
+            <div class="toggle-row">
+                <input type="checkbox" id="cheatInvincible" onchange="Cheats.toggle('godMode')">
+                <label for="cheatInvincible">INVINCIBILITY</label>
+            </div>
+            <div class="toggle-row">
+                <input type="checkbox" id="cheatPOV" onchange="Cheats.toggle('povMode')">
+                <label for="cheatPOV">POV: ADMIN</label>
+            </div>
+            <div class="toggle-row">
+                <input type="checkbox" id="cheatParty" onchange="Cheats.toggle('partyMode')">
+                <label for="cheatParty">PARTY MODE</label>
+            </div>
+            <div class="toggle-row">
+                <input type="checkbox" id="cheatFatty" onchange="Cheats.toggle('fattyMode')">
+                <label for="cheatFatty">FATTY MODE</label>
+            </div>
+        </div>
+        <button class="close-admin" onclick="Admin.close()">CLOSE</button>
+    </div>
+    
+    <div id="povOverlay">
+        <div class="troll-face">😈</div>
+        <div class="pov-text">POV: YOU'RE AN ADMIN</div>
+        <div class="pov-text" style="font-size: 18px; color: #00f3ff;">SIUUU RIZZLER MODE</div>
+        <div class="music-note">🎵 🔊</div>
+    </div>
 </div>
 
 <script>
 /**
- * AUDIO ENGINE (Synthesizer)
+ * AUDIO ENGINE
  */
 const AudioEngine = {
     ctx: null,
@@ -147,11 +326,8 @@ const AudioEngine = {
         const gain = this.ctx.createGain();
         osc.type = type;
         osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-        
-        // Envelope
         gain.gain.setValueAtTime(vol, this.ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
-
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start();
@@ -163,12 +339,135 @@ const AudioEngine = {
         this.playTone(100, 'sawtooth', 0.4, 0.1); 
         this.playTone(50, 'square', 0.4, 0.1); 
     },
-    collect() { this.playTone(1200, 'sine', 0.1, 0.05); } // Future use
+    beat() { this.playTone(80, 'square', 0.1, 0.2); },
+    phoneMusic() {
+        if (!this.ctx) this.init();
+        const now = this.ctx.currentTime;
+        
+        // Kick
+        const kick = this.ctx.createOscillator();
+        const kickGain = this.ctx.createGain();
+        kick.type = 'sine';
+        kick.frequency.setValueAtTime(60, now);
+        kickGain.gain.setValueAtTime(0.4, now);
+        kickGain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+        kick.connect(kickGain);
+        kickGain.connect(this.ctx.destination);
+        kick.start(now);
+        kick.stop(now + 0.2);
+        
+        // Cowbell (Phonk Essential)
+        const bell = this.ctx.createOscillator();
+        const bellGain = this.ctx.createGain();
+        bell.type = 'triangle';
+        bell.frequency.setValueAtTime(800, now);
+        bellGain.gain.setValueAtTime(0.15, now);
+        bellGain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+        bell.connect(bellGain);
+        bellGain.connect(this.ctx.destination);
+        bell.start(now);
+        bell.stop(now + 0.1);
+    }
 };
 
 /**
- * GAME CONSTANTS
+ * CHEAT SYSTEM
  */
+const Cheats = {
+    godMode: false,
+    povMode: false,
+    partyMode: false,
+    fattyMode: false,
+    phonkInterval: null,
+
+    toggle(type) {
+        this[type] = !this[type];
+        
+        if (type === 'partyMode') {
+            if (this.partyMode) document.body.classList.add('party-mode');
+            else document.body.classList.remove('party-mode');
+        }
+        
+        if (type === 'povMode') {
+            const povOverlay = document.getElementById('povOverlay');
+            if (this.povMode) {
+                povOverlay.classList.add('active');
+                
+                // Hide pop-up after 2.5 seconds
+                setTimeout(() => {
+                    povOverlay.classList.remove('active');
+                }, 2500);
+
+                this.godMode = true;
+                document.getElementById('cheatInvincible').checked = true;
+                
+                // Start Phonk Loop
+                this.phonkInterval = setInterval(() => {
+                    AudioEngine.phoneMusic();
+                }, 450); 
+            } else {
+                if (this.phonkInterval) {
+                    clearInterval(this.phonkInterval);
+                    this.phonkInterval = null;
+                }
+            }
+        }
+
+        if (type === 'fattyMode') {
+            if(Game.player) {
+                if(this.fattyMode) {
+                    Game.player.w = 60; Game.player.h = 50;
+                    Game.player.y -= 20;
+                    Game.player.color = '#ffdd00';
+                } else {
+                    Game.player.w = 30; Game.player.h = 30;
+                    Game.player.color = '#00f3ff';
+                }
+            }
+        }
+    }
+};
+
+/**
+ * ADMIN CONSOLE (With Security)
+ */
+const Admin = {
+    passcode: '9967',
+
+    checkAuth() {
+        const code = prompt("ENTER ACCESS CODE:");
+        return code === this.passcode;
+    },
+
+    openAuth() {
+        if(this.checkAuth()) {
+            document.getElementById('startScreen').classList.remove('active');
+            document.getElementById('adminPanel').classList.add('active');
+        } else {
+            alert("ACCESS DENIED");
+        }
+    },
+    
+    openInGame() {
+        if (Game.isRunning) {
+            if(this.checkAuth()) {
+                document.getElementById('adminPanel').classList.add('active');
+                Game.isRunning = false; 
+            } else {
+                alert("ACCESS DENIED");
+            }
+        }
+    },
+    
+    close() {
+        document.getElementById('adminPanel').classList.remove('active');
+        if (!document.getElementById('startScreen').classList.contains('active')) {
+            Game.isRunning = true;
+            Game.loop();
+        }
+    }
+};
+
 const C = {
     GRAVITY: 0.6,
     JUMP_FORCE: -11,
@@ -179,28 +478,24 @@ const C = {
     ACCEL: 0.001
 };
 
-/**
- * ENTITIES
- */
 class Player {
     constructor() {
         this.x = 100;
         this.y = C.GROUND_Y - 40;
-        this.w = 30;
-        this.h = 30;
+        this.w = Cheats.fattyMode ? 60 : 30;
+        this.h = Cheats.fattyMode ? 50 : 30;
         this.dy = 0;
         this.jumpCount = 0;
         this.grounded = false;
-        this.color = '#00f3ff';
+        this.color = Cheats.fattyMode ? '#ffdd00' : '#00f3ff';
         this.trail = [];
     }
 
     update() {
-        // Physics
-        this.dy += C.GRAVITY;
+        const gravityMod = Cheats.fattyMode ? 1.5 : 1.0; 
+        this.dy += C.GRAVITY * gravityMod;
         this.y += this.dy;
 
-        // Ground collision (Floor)
         if (this.y + this.h > C.GROUND_Y) {
             this.y = C.GROUND_Y - this.h;
             this.dy = 0;
@@ -210,40 +505,47 @@ class Player {
             this.grounded = false;
         }
 
-        // Trail effect logic
-        this.trail.push({x: this.x, y: this.y, alpha: 0.6});
+        if(Cheats.fattyMode && Math.random() > 0.8) {
+             Game.particles.push(new Particle(this.x + Math.random()*this.w, this.y + Math.random()*this.h, '#aaaa00', 3));
+        }
+
+        this.trail.push({x: this.x, y: this.y, alpha: 0.6, w: this.w, h: this.h});
         if(this.trail.length > 5) this.trail.shift();
     }
 
     jump() {
         if (this.grounded || this.jumpCount < 2) {
-            this.dy = this.jumpCount === 0 ? C.JUMP_FORCE : C.DOUBLE_JUMP_FORCE;
+            let force = this.jumpCount === 0 ? C.JUMP_FORCE : C.DOUBLE_JUMP_FORCE;
+            if (Cheats.fattyMode) force *= 0.8;
+            this.dy = force;
             this.jumpCount++;
             this.grounded = false;
-            
-            // Spawn particles
             Game.particles.push(new Particle(this.x + this.w/2, this.y + this.h, '#fff', 2));
-            
             if(this.jumpCount === 1) AudioEngine.jump();
             else AudioEngine.doubleJump();
         }
     }
 
     draw(ctx) {
-        // Draw Trail
+        if (Cheats.povMode) {
+            ctx.font = '30px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('😎', this.x + this.w/2, this.y + this.h/2 + 10);
+            ctx.textAlign = 'left';
+            return;
+        }
+
         this.trail.forEach((t, i) => {
-            ctx.fillStyle = `rgba(0, 243, 255, ${t.alpha * (i/5)})`;
-            ctx.fillRect(t.x - (5-i)*2, t.y, this.w, this.h);
+            let trailColor = Cheats.fattyMode ? `rgba(255, 221, 0, ${t.alpha * (i/5)})` : `rgba(0, 243, 255, ${t.alpha * (i/5)})`;
+            ctx.fillStyle = trailColor;
+            ctx.fillRect(t.x - (5-i)*2, t.y, t.w, t.h);
         });
 
-        // Draw Player
         ctx.shadowBlur = 20;
         ctx.shadowColor = this.color;
         ctx.fillStyle = this.color;
         ctx.fillRect(this.x, this.y, this.w, this.h);
-        
-        // Inner core
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = Cheats.fattyMode ? '#ffeeaa' : '#fff';
         ctx.fillRect(this.x + 5, this.y + 5, this.w - 10, this.h - 10);
         ctx.shadowBlur = 0;
     }
@@ -252,47 +554,23 @@ class Player {
 class Obstacle {
     constructor(x, type, w = 40, h = 40, yOffset = 0) {
         this.x = x;
-        this.type = type; // 'spike', 'block', 'platform'
-        this.w = w;
-        this.h = h;
+        this.type = type;
+        if (Cheats.fattyMode) { w *= 1.2; if(type !== 'platform') h *= 1.2; }
+        this.w = w; this.h = h;
         this.markedForDeletion = false;
-        
-        if (type === 'platform') {
-            this.y = C.GROUND_Y - h - yOffset;
-            this.color = '#00ff41'; // Neon Green
-        } else if (type === 'spike') {
-            this.y = C.GROUND_Y - h - yOffset;
-            this.color = '#ff00ff'; // Neon Pink
-        } else {
-            // Wall/Block
-            this.y = C.GROUND_Y - h;
-            this.color = '#ff00ff';
-        }
+        if (type === 'platform') { this.y = C.GROUND_Y - h - yOffset; this.color = '#00ff41'; }
+        else { this.y = C.GROUND_Y - h - yOffset; this.color = '#ff00ff'; }
+        if(Cheats.fattyMode) this.color = '#aaaa00';
     }
-
-    update(speed) {
-        this.x -= speed;
-        if (this.x + this.w < -100) this.markedForDeletion = true;
-    }
-
+    update(speed) { this.x -= speed; if (this.x + this.w < -100) this.markedForDeletion = true; }
     draw(ctx) {
-        ctx.shadowBlur = 15;
-        ctx.shadowColor = this.color;
-        ctx.fillStyle = this.color;
-
+        ctx.shadowBlur = 15; ctx.shadowColor = this.color; ctx.fillStyle = this.color;
         if (this.type === 'spike') {
-            // Draw triangle
-            ctx.beginPath();
-            ctx.moveTo(this.x, this.y + this.h);
-            ctx.lineTo(this.x + this.w / 2, this.y);
-            ctx.lineTo(this.x + this.w, this.y + this.h);
-            ctx.fill();
+            ctx.beginPath(); ctx.moveTo(this.x, this.y + this.h);
+            ctx.lineTo(this.x + this.w / 2, this.y); ctx.lineTo(this.x + this.w, this.y + this.h); ctx.fill();
         } else {
-            // Draw box
             ctx.fillRect(this.x, this.y, this.w, this.h);
-            // Detail line
-            ctx.fillStyle = 'rgba(255,255,255,0.3)';
-            ctx.fillRect(this.x, this.y, this.w, 4);
+            ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(this.x, this.y, this.w, 4);
         }
         ctx.shadowBlur = 0;
     }
@@ -300,272 +578,132 @@ class Obstacle {
 
 class Particle {
     constructor(x, y, color, speed) {
-        this.x = x;
-        this.y = y;
-        this.color = color;
-        this.vx = (Math.random() - 0.5) * 5;
-        this.vy = (Math.random() - 0.5) * 5;
-        this.life = 1.0;
-        this.decay = Math.random() * 0.03 + 0.02;
+        this.x = x; this.y = y; this.color = color;
+        this.vx = (Math.random() - 0.5) * 5; this.vy = (Math.random() - 0.5) * 5;
+        this.life = 1.0; this.decay = Math.random() * 0.03 + 0.02;
     }
-    update() {
-        this.x += this.vx;
-        this.y += this.vy;
-        this.life -= this.decay;
-    }
-    draw(ctx) {
-        ctx.globalAlpha = this.life;
-        ctx.fillStyle = this.color;
-        ctx.fillRect(this.x, this.y, 4, 4);
-        ctx.globalAlpha = 1.0;
-    }
+    update() { this.x += this.vx; this.y += this.vy; this.life -= this.decay; }
+    draw(ctx) { ctx.globalAlpha = this.life; ctx.fillStyle = this.color; ctx.fillRect(this.x, this.y, 4, 4); ctx.globalAlpha = 1.0; }
 }
 
-/**
- * LEVEL GENERATION (Pattern System)
- */
 const Patterns = {
-    // Just floor
-    gap: () => [], 
-    
-    // A single spike on floor
+    gap: () => [],
     singleSpike: (x) => [new Obstacle(x, 'spike', 30, 30)],
-    
-    // Three spikes in a row
-    tripleSpike: (x) => [
-        new Obstacle(x, 'spike', 30, 30),
-        new Obstacle(x + 40, 'spike', 30, 30),
-        new Obstacle(x + 80, 'spike', 30, 30)
-    ],
-
-    // A low solid platform row
+    tripleSpike: (x) => [new Obstacle(x, 'spike', 30, 30), new Obstacle(x + 40, 'spike', 30, 30), new Obstacle(x + 80, 'spike', 30, 30)],
     lowPlatformRow: (x) => {
-        let obs = [];
-        for(let i=0; i<5; i++) {
-            obs.push(new Obstacle(x + (i*50), 'platform', 50, 15, 60)); // width 50, height 15, 60px off ground
-        }
+        let obs = []; for(let i=0; i<5; i++) { obs.push(new Obstacle(x + (i*50), 'platform', 50, 15, 60)); }
         return obs;
-    },
-
-    // High platform row with spike underneath
-    highPlatformTrap: (x) => {
-        let obs = [];
-        // The platform (solid pads)
-        for(let i=0; i<6; i++) {
-            obs.push(new Obstacle(x + (i*50), 'platform', 50, 15, 120));
-        }
-        // The trap below
-        obs.push(new Obstacle(x + 100, 'spike', 40, 40));
-        obs.push(new Obstacle(x + 140, 'spike', 40, 40));
-        return obs;
-    },
-
-    // Staircase
-    stairs: (x) => [
-        new Obstacle(x, 'platform', 50, 15, 40),
-        new Obstacle(x + 120, 'platform', 50, 15, 90),
-        new Obstacle(x + 240, 'platform', 50, 15, 140),
-        new Obstacle(x + 360, 'platform', 50, 15, 90) // go back down
-    ]
+    }
 };
 
-/**
- * MAIN GAME LOOP
- */
 const Game = {
     canvas: document.getElementById('gameCanvas'),
     ctx: document.getElementById('gameCanvas').getContext('2d'),
-    player: null,
-    obstacles: [],
-    particles: [],
-    speed: C.SPEED_START,
-    score: 0,
-    highScore: localStorage.getItem('neonRunnerHigh') || 0,
-    isRunning: false,
-    frameCount: 0,
-    nextSpawnX: 900, // Spawn objects off screen
+    player: null, obstacles: [], particles: [], speed: C.SPEED_START,
+    score: 0, highScore: localStorage.getItem('neonRunnerHigh') || 0,
+    isRunning: false, beatTimer: 0, nextSpawnX: 900, 
 
     init() {
-        // Event Listeners
-        window.addEventListener('keydown', e => {
-            if (e.code === 'Space' || e.code === 'ArrowUp') {
-                if (this.isRunning) this.player.jump();
-            }
-        });
-        this.canvas.addEventListener('mousedown', () => {
-             if (this.isRunning) this.player.jump();
-        });
-
+        window.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'ArrowUp') && this.isRunning) this.player.jump(); });
+        this.canvas.addEventListener('mousedown', () => { if (this.isRunning) this.player.jump(); });
         document.getElementById('highVal').innerText = this.highScore;
-        this.renderBackground(); // Initial static bg
     },
 
     start() {
         document.querySelectorAll('.overlay').forEach(el => el.classList.remove('active'));
-        this.player = new Player();
-        this.obstacles = [];
-        this.particles = [];
-        this.score = 0;
-        this.speed = C.SPEED_START;
-        this.isRunning = true;
-        this.nextSpawnX = 900;
+        document.getElementById('endGameBtn').style.display = 'block';
+        document.getElementById('adminAccessBtn').style.display = 'block';
+        this.player = new Player(); this.obstacles = []; this.particles = [];
+        this.score = 0; this.speed = C.SPEED_START; this.isRunning = true; this.nextSpawnX = 900;
         this.loop();
     },
 
     gameOver() {
+        if(Cheats.godMode || Cheats.povMode) return;
         this.isRunning = false;
+        document.getElementById('endGameBtn').style.display = 'none';
+        document.getElementById('adminAccessBtn').style.display = 'none';
         AudioEngine.crash();
-        
-        // Death Explosion
-        for(let i=0; i<20; i++) {
-            this.particles.push(new Particle(this.player.x, this.player.y, '#00f3ff', 5));
-        }
-        this.draw(); // Draw one last frame with explosion
-
         if (this.score > this.highScore) {
             this.highScore = Math.floor(this.score);
             localStorage.setItem('neonRunnerHigh', this.highScore);
             document.getElementById('highVal').innerText = this.highScore;
         }
-
         document.getElementById('finalScore').innerText = Math.floor(this.score);
         document.getElementById('deathScreen').classList.add('active');
     },
 
-    spawnLogic() {
-        // If the last obstacle is fully on screen, maybe spawn a new pattern
-        if (this.nextSpawnX < this.canvas.width + 100) {
-            
-            const patternKeys = Object.keys(Patterns);
-            // Difficulty curve: Unlock harder patterns as speed increases
-            let available = patternKeys;
-            
-            const randKey = available[Math.floor(Math.random() * available.length)];
-            const newObs = Patterns[randKey](this.nextSpawnX);
-            
-            this.obstacles.push(...newObs);
+    endGame() {
+        this.isRunning = false;
+        document.getElementById('endGameBtn').style.display = 'none';
+        document.getElementById('adminAccessBtn').style.display = 'none';
+        document.getElementById('startScreen').classList.add('active');
+    },
 
-            // Calculate where the next chunk should start (based on pattern length + gap)
-            // Default gap is random between 200 and 400
-            let patternWidth = 0;
-            if(newObs.length > 0) {
-                const last = newObs[newObs.length-1];
-                patternWidth = (last.x + last.w) - this.nextSpawnX;
-            }
-            
-            this.nextSpawnX += patternWidth + 300 + (Math.random() * 200); 
+    spawnLogic() {
+        if (this.nextSpawnX < this.canvas.width + 100) {
+            const keys = Object.keys(Patterns);
+            const randKey = keys[Math.floor(Math.random() * keys.length)];
+            const newObs = Patterns[randKey](this.nextSpawnX);
+            this.obstacles.push(...newObs);
+            let pWidth = newObs.length > 0 ? (newObs[newObs.length-1].x + newObs[newObs.length-1].w) - this.nextSpawnX : 0;
+            this.nextSpawnX += pWidth + 300 + (Math.random() * 200);
         }
-        
-        // Always move spawn pointer back by speed
         this.nextSpawnX -= this.speed;
     },
 
     update() {
+        if (!this.isRunning) return;
         this.speed = Math.min(C.MAX_SPEED, this.speed + C.ACCEL);
         this.score += (this.speed * 0.05);
         document.getElementById('scoreVal').innerText = Math.floor(this.score);
 
+        if (Cheats.partyMode) {
+            this.beatTimer++; if(this.beatTimer > 30) { AudioEngine.beat(); this.beatTimer = 0; }
+        }
+
         this.player.update();
         this.spawnLogic();
-
-        // Update Obstacles & Collision
-        this.obstacles.forEach((obs, index) => {
+        this.obstacles.forEach(obs => {
             obs.update(this.speed);
-
-            // AABB Collision (Axis-Aligned Bounding Box)
-            if (this.player.x < obs.x + obs.w &&
-                this.player.x + this.player.w > obs.x &&
-                this.player.y < obs.y + obs.h &&
-                this.player.y + this.player.h > obs.y) {
-                
-                // Collision Detected
-                if (obs.type === 'spike') {
-                    this.gameOver();
-                } else if (obs.type === 'platform') {
-                    // Solid Platform Physics
-                    const playerBottom = this.player.y + this.player.h - this.player.dy; // previous frame bottom
-                    
-                    // If player was above the platform previously, land on it
-                    if (playerBottom <= obs.y + 10 && this.player.dy >= 0) {
-                        this.player.y = obs.y - this.player.h;
-                        this.player.dy = 0;
-                        this.player.grounded = true;
-                        this.player.jumpCount = 0;
-                    } else {
-                        // Hit the side or bottom -> Death
-                        this.gameOver();
-                    }
+            if (this.player.x < obs.x + obs.w && this.player.x + this.player.w > obs.x &&
+                this.player.y < obs.y + obs.h && this.player.y + this.player.h > obs.y) {
+                if (obs.type === 'spike') this.gameOver();
+                else if (obs.type === 'platform') {
+                    if (this.player.y + this.player.h - this.player.dy <= obs.y + 15 && this.player.dy >= 0) {
+                        this.player.y = obs.y - this.player.h; this.player.dy = 0; this.player.grounded = true; this.player.jumpCount = 0;
+                    } else this.gameOver();
                 }
             }
         });
-
-        // Cleanup off-screen
         this.obstacles = this.obstacles.filter(o => !o.markedForDeletion);
-
-        // Particles
-        this.particles.forEach((p, i) => {
-            p.update();
-            if(p.life <= 0) this.particles.splice(i, 1);
-        });
-
-        // Fall off world
+        this.particles.forEach((p, i) => { p.update(); if(p.life <= 0) this.particles.splice(i, 1); });
         if (this.player.y > this.canvas.height) this.gameOver();
     },
 
     draw() {
-        // Clear & Background
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.renderBackground();
-
-        // Floor Line
-        this.ctx.strokeStyle = '#00f3ff';
-        this.ctx.lineWidth = 2;
-        this.ctx.beginPath();
-        this.ctx.moveTo(0, C.GROUND_Y);
-        this.ctx.lineTo(this.canvas.width, C.GROUND_Y);
-        this.ctx.stroke();
-
-        // Draw Entities
+        this.ctx.strokeStyle = Cheats.fattyMode ? '#ffdd00' : '#00f3ff';
+        this.ctx.lineWidth = 2; this.ctx.beginPath(); this.ctx.moveTo(0, C.GROUND_Y); this.ctx.lineTo(this.canvas.width, C.GROUND_Y); this.ctx.stroke();
         this.obstacles.forEach(o => o.draw(this.ctx));
         this.player.draw(this.ctx);
         this.particles.forEach(p => p.draw(this.ctx));
     },
 
     renderBackground() {
-        // Moving grid effect
-        this.ctx.strokeStyle = 'rgba(0, 243, 255, 0.1)';
-        this.ctx.lineWidth = 1;
-        const gridSize = 50;
-        const offset = (this.score * 2) % gridSize;
-
-        // Vertical lines moving left
+        let gridColor = Cheats.partyMode ? `rgba(${Math.random()*255},${Math.random()*255},${Math.random()*255}, 0.5)` : (Cheats.fattyMode ? 'rgba(255, 200, 0, 0.2)' : 'rgba(0, 243, 255, 0.1)');
+        this.ctx.strokeStyle = gridColor; this.ctx.lineWidth = 1;
+        const gridSize = 50; const offset = (this.score * 2) % gridSize;
         for(let x = -offset; x < this.canvas.width; x += gridSize) {
-            this.ctx.beginPath();
-            this.ctx.moveTo(x, 0);
-            this.ctx.lineTo(x, this.canvas.height);
-            this.ctx.stroke();
-        }
-        
-        // Horizontal lines (perspective-ish)
-        for(let y = 0; y < this.canvas.height; y += gridSize) {
-            this.ctx.beginPath();
-            this.ctx.moveTo(0, y);
-            this.ctx.lineTo(this.canvas.width, y);
-            this.ctx.stroke();
+            this.ctx.beginPath(); this.ctx.moveTo(x, 0); this.ctx.lineTo(x, this.canvas.height); this.ctx.stroke();
         }
     },
 
-    loop() {
-        if (!this.isRunning) return;
-        this.update();
-        this.draw();
-        requestAnimationFrame(() => this.loop());
-    }
+    loop() { if (!this.isRunning) return; this.update(); this.draw(); requestAnimationFrame(() => this.loop()); }
 };
 
-// Start
 Game.init();
-
 </script>
 </body>
 </html>
